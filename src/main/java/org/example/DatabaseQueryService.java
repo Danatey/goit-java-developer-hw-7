@@ -1,23 +1,33 @@
 package org.example;
 
 import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 public class DatabaseQueryService {
 
     private String readSql(String file) {
-        return new BufferedReader(
-                new InputStreamReader(
-                        Objects.requireNonNull(getClass().getClassLoader().getResourceAsStream(file))
-                )
-        ).lines().collect(Collectors.joining("\n"));
+
+        InputStream stream = getClass()
+                .getClassLoader()
+                .getResourceAsStream(file);
+
+        if (stream == null) {
+            throw new RuntimeException("SQL file not found: " + file);
+        }
+
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream))) {
+            return reader.lines().collect(Collectors.joining("\n"));
+        } catch (IOException e) {
+            throw new RuntimeException("Error reading SQL file: " + file, e);
+        }
     }
 
     public List<Project> findProjectsByClientId(long clientId) {
@@ -29,16 +39,19 @@ public class DatabaseQueryService {
 
             String sql = readSql("sql/find_projects_by_client_id.sql");
 
-            PreparedStatement ps = conn.prepareStatement(sql);
-            ps.setLong(1, clientId);
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
 
-            ResultSet rs = ps.executeQuery();
+                ps.setLong(1, clientId);
 
-            while (rs.next()) {
-                result.add(new Project(
-                        rs.getLong("id"),
-                        rs.getString("name")
-                ));
+                try (ResultSet rs = ps.executeQuery()) {
+
+                    while (rs.next()) {
+                        result.add(new Project(
+                                rs.getLong("id"),
+                                rs.getString("name")
+                        ));
+                    }
+                }
             }
 
         } catch (Exception e) {
@@ -57,16 +70,19 @@ public class DatabaseQueryService {
 
             String sql = readSql("sql/find_client_by_id.sql");
 
-            PreparedStatement ps = conn.prepareStatement(sql);
-            ps.setLong(1, id);
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
 
-            ResultSet rs = ps.executeQuery();
+                ps.setLong(1, id);
 
-            while (rs.next()) {
-                result.add(new Client(
-                        rs.getLong("id"),
-                        rs.getString("name")
-                ));
+                try (ResultSet rs = ps.executeQuery()) {
+
+                    while (rs.next()) {
+                        result.add(new Client(
+                                rs.getLong("id"),
+                                rs.getString("name")
+                        ));
+                    }
+                }
             }
 
         } catch (Exception e) {
@@ -84,14 +100,15 @@ public class DatabaseQueryService {
             Connection conn = Database.getInstance().getConnection();
             String sql = readSql("sql/find_max_projects_client.sql");
 
-            PreparedStatement ps = conn.prepareStatement(sql);
-            ResultSet rs = ps.executeQuery();
+            try (PreparedStatement ps = conn.prepareStatement(sql);
+                 ResultSet rs = ps.executeQuery()) {
 
-            while (rs.next()) {
-                result.add(new MaxProjectCountClient(
-                        rs.getString("name"),
-                        rs.getInt("project_count")
-                ));
+                while (rs.next()) {
+                    result.add(new MaxProjectCountClient(
+                            rs.getString("name"),
+                            rs.getInt("project_count")
+                    ));
+                }
             }
 
         } catch (Exception e) {
@@ -109,14 +126,15 @@ public class DatabaseQueryService {
             Connection conn = Database.getInstance().getConnection();
             String sql = readSql("sql/find_all_clients.sql");
 
-            PreparedStatement ps = conn.prepareStatement(sql);
-            ResultSet rs = ps.executeQuery();
+            try (PreparedStatement ps = conn.prepareStatement(sql);
+                 ResultSet rs = ps.executeQuery()) {
 
-            while (rs.next()) {
-                clients.add(new Client(
-                        rs.getLong("id"),
-                        rs.getString("name")
-                ));
+                while (rs.next()) {
+                    clients.add(new Client(
+                            rs.getLong("id"),
+                            rs.getString("name")
+                    ));
+                }
             }
 
         } catch (Exception e) {
@@ -134,14 +152,15 @@ public class DatabaseQueryService {
             Connection conn = Database.getInstance().getConnection();
             String sql = readSql("sql/find_all_projects.sql");
 
-            PreparedStatement ps = conn.prepareStatement(sql);
-            ResultSet rs = ps.executeQuery();
+            try (PreparedStatement ps = conn.prepareStatement(sql);
+                 ResultSet rs = ps.executeQuery()) {
 
-            while (rs.next()) {
-                projects.add(new Project(
-                        rs.getLong("id"),
-                        rs.getString("name")
-                ));
+                while (rs.next()) {
+                    projects.add(new Project(
+                            rs.getLong("id"),
+                            rs.getString("name")
+                    ));
+                }
             }
 
         } catch (Exception e) {
@@ -159,14 +178,15 @@ public class DatabaseQueryService {
             Connection conn = Database.getInstance().getConnection();
             String sql = readSql("sql/find_max_salary_worker.sql");
 
-            PreparedStatement ps = conn.prepareStatement(sql);
-            ResultSet rs = ps.executeQuery();
+            try (PreparedStatement ps = conn.prepareStatement(sql);
+                 ResultSet rs = ps.executeQuery()) {
 
-            while (rs.next()) {
-                workers.add(new MaxSalaryWorker(
-                        rs.getInt("salary"),
-                        rs.getString("name")
-                ));
+                while (rs.next()) {
+                    workers.add(new MaxSalaryWorker(
+                            rs.getInt("salary"),
+                            rs.getString("name")
+                    ));
+                }
             }
 
         } catch (Exception e) {
@@ -184,14 +204,15 @@ public class DatabaseQueryService {
             Connection conn = Database.getInstance().getConnection();
             String sql = readSql("sql/find_longest_project.sql");
 
-            PreparedStatement ps = conn.prepareStatement(sql);
-            ResultSet rs = ps.executeQuery();
+            try (PreparedStatement ps = conn.prepareStatement(sql);
+                 ResultSet rs = ps.executeQuery()) {
 
-            while (rs.next()) {
-                projects.add(new LongestProject(
-                        rs.getString("name"),
-                        rs.getInt("month_count")
-                ));
+                while (rs.next()) {
+                    projects.add(new LongestProject(
+                            rs.getString("name"),
+                            rs.getInt("month_count")
+                    ));
+                }
             }
 
         } catch (Exception e) {
@@ -210,16 +231,17 @@ public class DatabaseQueryService {
 
             String sql = readSql("sql/find_youngest_eldest_workers.sql");
 
-            PreparedStatement ps = conn.prepareStatement(sql);
-            ResultSet rs = ps.executeQuery();
+            try (PreparedStatement ps = conn.prepareStatement(sql);
+                 ResultSet rs = ps.executeQuery()) {
 
-            while (rs.next()) {
+                while (rs.next()) {
 
-                workers.add(new YoungestEldestWorker(
-                        rs.getString("type"),
-                        rs.getString("name"),
-                        rs.getDate("birthday")
-                ));
+                    workers.add(new YoungestEldestWorker(
+                            rs.getString("type"),
+                            rs.getString("name"),
+                            rs.getDate("birthday")
+                    ));
+                }
             }
 
         } catch (Exception e) {
@@ -238,14 +260,15 @@ public class DatabaseQueryService {
 
             String sql = readSql("sql/print_project_prices.sql");
 
-            PreparedStatement ps = conn.prepareStatement(sql);
-            ResultSet rs = ps.executeQuery();
+            try (PreparedStatement ps = conn.prepareStatement(sql);
+                 ResultSet rs = ps.executeQuery()) {
 
-            while (rs.next()) {
-                prices.add(new ProjectPrice(
-                        rs.getString("name"),
-                        rs.getInt("price")
-                ));
+                while (rs.next()) {
+                    prices.add(new ProjectPrice(
+                            rs.getString("name"),
+                            rs.getInt("price")
+                    ));
+                }
             }
 
         } catch (Exception e) {
